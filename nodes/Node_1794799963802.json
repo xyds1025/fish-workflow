@@ -1,0 +1,29 @@
+{
+  "type": "Node_1794800283585",
+  "label": "YOLO-标记预览",
+  "color": "#0e3a81",
+  "inputs": [
+    {
+      "label": "YOLO-结果集",
+      "widget": "none",
+      "type": "list"
+    },
+    {
+      "label": "标签集",
+      "widget": "none",
+      "type": "list"
+    },
+    {
+      "label": "原图",
+      "widget": "image",
+      "type": "any"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "标记图",
+      "widget": "image",
+      "type": "image"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "type": "Node_1794220469422",
+  "label": "图像预览",
+  "color": "#89b4fa",
+  "inputs": [
+    {
+      "label": "img-path",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "Image",
+      "widget": "image",
+      "type": "image"
+    }
+  ]
+}

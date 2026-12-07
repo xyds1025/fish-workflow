@@ -1,0 +1,13 @@
+{
+  "type": "Node_1794973753303",
+  "label": "可用采集设备集合",
+  "color": "#89b4fa",
+  "inputs": [],
+  "outputs": [
+    {
+      "label": "采集设备集",
+      "widget": "textarea",
+      "type": "list"
+    }
+  ]
+}

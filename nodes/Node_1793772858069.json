@@ -1,0 +1,29 @@
+{
+  "type": "Node_1793866549898",
+  "label": "本地数据库",
+  "color": "#c83814",
+  "inputs": [
+    {
+      "label": "db-name",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "db",
+      "widget": "none",
+      "type": "db"
+    },
+    {
+      "label": "Base",
+      "widget": "none",
+      "type": "any"
+    },
+    {
+      "label": "engine",
+      "widget": "none",
+      "type": "any"
+    }
+  ]
+}

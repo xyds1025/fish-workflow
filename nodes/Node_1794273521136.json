@@ -1,0 +1,39 @@
+{
+  "type": "Node_1794273868880",
+  "label": "AI 生图",
+  "color": "#2cc985",
+  "inputs": [
+    {
+      "label": "prompt",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "width",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "height",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "model",
+      "widget": "none",
+      "type": "any"
+    },
+    {
+      "label": "model-name",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "Image-path",
+      "widget": "image",
+      "type": "text"
+    }
+  ]
+}

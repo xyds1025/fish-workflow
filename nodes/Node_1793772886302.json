@@ -1,0 +1,29 @@
+{
+  "type": "Node_1794187075669",
+  "label": "获取所有公众号配置",
+  "color": "#0b3f93",
+  "inputs": [
+    {
+      "label": "db",
+      "widget": "none",
+      "type": "db"
+    },
+    {
+      "label": "Base",
+      "widget": "none",
+      "type": "any"
+    },
+    {
+      "label": "engine",
+      "widget": "none",
+      "type": "any"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "out",
+      "widget": "none",
+      "type": "list"
+    }
+  ]
+}

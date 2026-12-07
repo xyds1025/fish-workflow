@@ -1,0 +1,29 @@
+{
+  "type": "Node_1793780871033",
+  "label": "新增公众号配置",
+  "color": "#89b4fa",
+  "inputs": [
+    {
+      "label": "appid",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "app-secret",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "db",
+      "widget": "none",
+      "type": "db"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "ret",
+      "widget": "text",
+      "type": "text"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "type": "Node_1793779726833",
+  "label": "变量",
+  "color": "#89b4fa",
+  "inputs": [
+    {
+      "label": "param",
+      "widget": "text",
+      "type": "string"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "out",
+      "widget": "none",
+      "type": "any"
+    }
+  ]
+}

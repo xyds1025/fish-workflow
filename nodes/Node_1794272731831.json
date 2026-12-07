@@ -1,0 +1,19 @@
+{
+  "type": "Node_1794272731831",
+  "label": "TTS-EDGE",
+  "color": "#1453b8",
+  "inputs": [
+    {
+      "label": "text",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "Audio",
+      "widget": "audio",
+      "type": "any"
+    }
+  ]
+}

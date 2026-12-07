@@ -1,0 +1,24 @@
+{
+  "type": "Node_1794283403683",
+  "label": "文件保存",
+  "color": "#0d3a82",
+  "inputs": [
+    {
+      "label": "file-name",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "content",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "ret",
+      "widget": "text",
+      "type": "text"
+    }
+  ]
+}

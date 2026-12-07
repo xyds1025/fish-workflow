@@ -1,0 +1,29 @@
+{
+  "type": "Node_1793875525690",
+  "label": "上传公众号草稿",
+  "color": "#45e8b7",
+  "inputs": [
+    {
+      "label": "appid",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "app-secret",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "img-path",
+      "widget": "image",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "ret",
+      "widget": "text",
+      "type": "text"
+    }
+  ]
+}

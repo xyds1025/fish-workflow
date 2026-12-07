@@ -1,0 +1,49 @@
+{
+  "type": "Node_1794288105440",
+  "label": "AI 对话",
+  "color": "#551084",
+  "inputs": [
+    {
+      "label": "messages",
+      "widget": "none",
+      "type": "list"
+    },
+    {
+      "label": "prompts",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "model-name",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "stream",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "model",
+      "widget": "none",
+      "type": "any"
+    },
+    {
+      "label": "tools",
+      "widget": "none",
+      "type": "tools"
+    },
+    {
+      "label": "work-dir",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "output",
+      "widget": "web",
+      "type": "text"
+    }
+  ]
+}

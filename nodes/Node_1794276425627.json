@@ -1,0 +1,19 @@
+{
+  "type": "Node_1794276425627",
+  "label": "窗口录屏",
+  "color": "#399f14",
+  "inputs": [
+    {
+      "label": "window-name",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "image-url",
+      "widget": "image",
+      "type": "text"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "type": "Node_1794816065609",
+  "label": "视频推流",
+  "color": "#4d2697",
+  "inputs": [
+    {
+      "label": "video-source",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "max-width",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "max-height",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "scale",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "frame",
+      "widget": "image",
+      "type": "image"
+    }
+  ]
+}

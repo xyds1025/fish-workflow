@@ -1,0 +1,13 @@
+{
+  "type": "Node_1793772634342",
+  "label": "文本展示",
+  "color": "#89b4fa",
+  "inputs": [
+    {
+      "label": "text",
+      "widget": "text",
+      "type": "any"
+    }
+  ],
+  "outputs": []
+}

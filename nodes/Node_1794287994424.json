@@ -1,0 +1,13 @@
+{
+  "type": "Node_1794287994424",
+  "label": "AI 工具起点",
+  "color": "#1a3765",
+  "inputs": [],
+  "outputs": [
+    {
+      "label": "tools",
+      "widget": "none",
+      "type": "tools"
+    }
+  ]
+}

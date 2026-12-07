@@ -1,0 +1,19 @@
+{
+  "type": "Node_1794795251018",
+  "label": "YOLO标签",
+  "color": "#89b4fa",
+  "inputs": [
+    {
+      "label": "分类标签（一行一个）",
+      "widget": "textarea",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "标签数组",
+      "widget": "none",
+      "type": "list"
+    }
+  ]
+}

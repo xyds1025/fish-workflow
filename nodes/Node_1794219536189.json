@@ -1,0 +1,19 @@
+{
+  "type": "Node_1794219536189",
+  "label": "网页预览",
+  "color": "#89b4fa",
+  "inputs": [
+    {
+      "label": "web-data",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "html",
+      "widget": "web",
+      "type": "text"
+    }
+  ]
+}

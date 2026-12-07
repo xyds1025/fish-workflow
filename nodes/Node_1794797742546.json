@@ -1,0 +1,19 @@
+{
+  "type": "Node_1794797742546",
+  "label": "YOLO模型加载器",
+  "color": "#08152b",
+  "inputs": [
+    {
+      "label": "模型绝对路径",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "YOLO模型",
+      "widget": "none",
+      "type": "yolo_model"
+    }
+  ]
+}

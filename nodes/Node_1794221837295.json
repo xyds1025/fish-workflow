@@ -1,0 +1,24 @@
+{
+  "type": "Node_1794268924059",
+  "label": "AI 客户端",
+  "color": "#1a273c",
+  "inputs": [
+    {
+      "label": "base-url",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "apikey",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "model",
+      "widget": "text",
+      "type": "any"
+    }
+  ]
+}

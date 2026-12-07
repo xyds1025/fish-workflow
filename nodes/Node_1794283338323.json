@@ -1,0 +1,19 @@
+{
+  "type": "Node_1794283338323",
+  "label": "读取文件",
+  "color": "#122545",
+  "inputs": [
+    {
+      "label": "file-path",
+      "widget": "text",
+      "type": "text"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "content",
+      "widget": "web",
+      "type": "text"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "ImageResizeNode",
+  "label": "图像缩放",
+  "color": "#ec6565",
+  "inputs": [
+    {
+      "label": "Image",
+      "widget": "none",
+      "type": "image"
+    },
+    {
+      "label": "Scale",
+      "widget": "none",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "Output",
+      "widget": "none",
+      "type": "number"
+    }
+  ]
+}

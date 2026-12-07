@@ -1,0 +1,19 @@
+{
+  "type": "Node_1794198187854",
+  "label": "遍历数据集",
+  "color": "#065b3f",
+  "inputs": [
+    {
+      "label": "in_list",
+      "widget": "none",
+      "type": "list"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "out_json",
+      "widget": "text",
+      "type": "json"
+    }
+  ]
+}

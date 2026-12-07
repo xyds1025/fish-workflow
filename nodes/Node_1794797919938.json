@@ -1,0 +1,44 @@
+{
+  "type": "Node_1794799633634",
+  "label": "YOLO推理",
+  "color": "#0b3f93",
+  "inputs": [
+    {
+      "label": "YOLO模型",
+      "widget": "none",
+      "type": "yolo_model"
+    },
+    {
+      "label": "模型分类集合",
+      "widget": "none",
+      "type": "list"
+    },
+    {
+      "label": "图片",
+      "widget": "text",
+      "type": "any"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "识别结果",
+      "widget": "none",
+      "type": "list"
+    },
+    {
+      "label": "识别数量",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "识别分类",
+      "widget": "text",
+      "type": "list"
+    },
+    {
+      "label": "耗时",
+      "widget": "text",
+      "type": "text"
+    }
+  ]
+}

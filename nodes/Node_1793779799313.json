@@ -1,0 +1,13 @@
+{
+  "type": "Node_1793780727705",
+  "label": "视频预览",
+  "color": "#dd5aad",
+  "inputs": [
+    {
+      "label": "视频",
+      "widget": "video",
+      "type": "any"
+    }
+  ],
+  "outputs": []
+}

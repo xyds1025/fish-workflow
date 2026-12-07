@@ -1,0 +1,18 @@
+{
+  "type": "Node_1793772543517",
+  "label": "JSON取值",
+  "color": "#c8591e",
+  "inputs": [
+    {
+      "label": "key",
+      "widget": "text",
+      "type": "json"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "value",
+      "type": "any"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "Node_1794287301703",
+  "label": "当前系统时间",
+  "color": "#502c6d",
+  "inputs": [
+    {
+      "label": "tools",
+      "widget": "none",
+      "type": "tools"
+    }
+  ],
+  "outputs": [
+    {
+      "label": "now",
+      "widget": "text",
+      "type": "text"
+    },
+    {
+      "label": "tools",
+      "widget": "none",
+      "type": "tools"
+    }
+  ]
+}
