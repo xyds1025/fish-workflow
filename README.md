@@ -4,8 +4,8 @@
 ## 简介
 拖拽节点编排自动化流程，支持自定义节点，可一键导出多种编程语言的可运行脚本，本地直接运行，无需部署服务。
 
-![预览图1](./assets/screenshot-1.png)
-![预览图2](./assets/screenshot-2.png)
+![预览图1](./assets/1.png)
+![预览图2](./assets/2.png)
 
 ## 开发
 ```bash
