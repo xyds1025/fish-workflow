@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>脚本编辑器</title>
+  <link rel="icon" type="image/x-icon" href="../assets/icon.ico" />
+  <link rel="stylesheet" href="../css/styles.css" />
+  
+  <script src="../libs/vue.global.js"></script>
+  <script src="../core/api.js"></script>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/go/go.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/php/php.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/rust/rust.min.js"></script>
+  <style>
+    body, html, #app { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background-color: #1e1e2e; color: #cdd6f4; font-family: sans-serif; }
+    
+    .editor-root { display: flex; flex-direction: column; height: 100vh; }
+    .editor-title-bar { display: flex; justify-content: space-between; align-items: center; height: 32px; background: #181825; user-select: none; -webkit-app-region: drag; flex-shrink: 0; border-bottom: 1px solid #313244; }
+    .win-btn { width: 48px; height: 100%; border: none; background: transparent; color: #cdd6f4; cursor: pointer; }
+    .win-btn:hover { background: #313244; }
+    .win-btn.close:hover { background: #f38ba8; color: #11111b; }
+
+    .editor-toolbar { padding: 12px 24px; background: #181825; border-bottom: 1px solid #313244; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .editor-input { background: #11111b; border: 1px solid #45475a; color: #fff; padding: 6px 12px; border-radius: 4px; width: 300px; outline: none; }
+    .btn-blue { background: #89b4fa; color: #111; font-weight: bold; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
+    .btn-red { background: #f38ba8; color: #111; border: none; padding: 6px 16px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+    .btn-green { background: #a6e3a1; color: #111; border: none; padding: 4px 16px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+
+    .editor-main { flex: 1; display: flex; overflow: hidden; min-height: 0; }
+    .editor-sidebar { width: 260px; background: #181825; border-right: 1px solid #313244; display: flex; flex-direction: column; }
+    .sidebar-header { padding: 12px; border-bottom: 1px solid #313244; font-weight: bold; color: #a6adc8; font-size: 13px; }
+    .sidebar-content { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .node-item { padding: 10px; border-radius: 4px; cursor: pointer; font-size: 13px; background: transparent; color: #cdd6f4; border: 1px solid transparent; }
+    .node-item:hover { background: #313244; }
+    .node-item.active { background: #313244; color: #89b4fa; font-weight: bold; }
+
+    .editor-center { flex: 1; display: flex; flex-direction: column; background: #1e1e2e; min-width: 0; min-height: 0; position: relative; }
+    .editor-placeholder { flex: 1; display: flex; align-items: center; justify-content: center; color: #585b70; font-size: 14px; }
+    .editor-container { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
+
+    /* ================= 修复样式 ================= */
+    .CodeMirror {
+      height: 100% !important;
+      font-family: 'Consolas', 'Courier New', monospace !important;
+      font-size: 14px !important;
+      background: #1e1e2e !important;
+    }
+
+    .CodeMirror-gutters {
+      background-color: #1e1e2e !important;
+      border-right: 1px solid #313244 !important;
+      z-index: 3 !important;
+    }
+
+    .CodeMirror-lines {
+      padding-left: 10px !important;
+    }
+    
+    .CodeMirror pre.CodeMirror-line, 
+    .CodeMirror pre.CodeMirror-line-like {
+      padding-left: 5px !important; 
+    }
+
+    .editor-terminal { width: 450px; background: #181825; border-left: 1px solid #313244; display: flex; flex-direction: column; flex-shrink: 0; }
+    .terminal-header { padding: 8px 12px; background: #11111b; border-bottom: 1px solid #313244; display: flex; justify-content: space-between; align-items: center; }
+    .terminal-body { flex: 1; overflow-y: auto; background: #1e1e2e; padding: 12px 16px 0 16px; font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; color: #cdd6f4; white-space: pre-wrap; word-break: break-all; line-height: 1.5; cursor: text; }
+    .terminal-input { flex: 1; background: transparent; border: none; color: #cdd6f4; outline: none; font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; line-height: 1.5; padding: 0; margin: 0; caret-color: #89b4fa; }
+
+    .terminal-body::-webkit-scrollbar, .sidebar-content::-webkit-scrollbar { width: 10px; }
+    .terminal-body::-webkit-scrollbar-thumb, .sidebar-content::-webkit-scrollbar-thumb { background: #45475a; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="editor-root">
+    
+    <!-- 窗口拖拽标题栏 -->
+    <div class="editor-title-bar">
+      <div style="padding-left: 12px; font-size: 13px; font-weight: bold; color: #89b4fa;">
+        {{ currentLangLabel }} 脚本管理
+      </div>
+      <div style="display: flex; height: 100%; -webkit-app-region: no-drag;">
+        <button @click="minimize" class="win-btn">—</button>
+        <button @click="maximize" class="win-btn">☐</button>
+        <button @click="close" class="win-btn close">✕</button>
+      </div>
+    </div>
+
+    <!-- 顶部配置栏 -->
+    <div class="editor-toolbar">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+        <label>解释器路径:</label>
+        <input v-model="currentInterpreterPath" type="text" placeholder="例如: python / node / java" class="editor-input">
+        <button @click="saveInterpreterConfig" class="btn-blue">保存配置</button>
+      </div>
+      <button @click="close" class="btn-red">关闭面板</button>
+    </div>
+
+    <!-- 主体三栏 -->
+    <div class="editor-main">
+      
+      <!-- 左侧节点列表 -->
+      <div class="editor-sidebar">
+        <div class="sidebar-header">节点列表</div>
+        <div class="sidebar-content">
+          <div v-for="node in localNodes" :key="node.fileName" @click="loadScript(node)"
+               class="node-item" :class="{ active: currentScriptNodeId === node.fileName.replace('.json', '') }">
+            {{ node.content.label }}
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间编辑器 -->
+      <div class="editor-center">
+        <div v-if="!currentScriptNodeId" class="editor-placeholder">请从左侧选择一个节点以编辑脚本</div>
+        <div v-show="currentScriptNodeId" class="editor-container">
+          <textarea ref="editorContainer" style="display: none;"></textarea>
+        </div>
+      </div>
+
+      <!-- 右侧终端 -->
+      <div class="editor-terminal">
+         <div class="terminal-header">
+          <span style="color: #a6e3a1; font-weight: bold; font-size: 13px;">🖥️ 终端控制台</span>
+          <!-- 👇 使用内联样式控制颜色切换 -->
+          <button 
+            @click="runCurrentScript" 
+            :disabled="!currentScriptNodeId" 
+            :style="{ 
+              backgroundColor: isExecuting ? '#f38ba8' : '#a6e3a1', 
+              color: '#111', 
+              border: 'none', 
+              padding: '4px 16px', 
+              borderRadius: '4px', 
+              fontWeight: 'bold', 
+              cursor: currentScriptNodeId ? 'pointer' : 'not-allowed' 
+            }"
+          >
+            {{ isExecuting ? '■ 中断' : '▶ 运行' }}
+          </button>
+        </div>
+        
+        <div ref="terminalLogContainer" class="terminal-body" @click="focusTerminal">
+          <div v-for="(log, i) in terminalHistory" :key="i">
+            <div v-if="log.type === 'cmd'" style="display: flex;">
+              <span style="color: #a6e3a1; margin-right: 8px;">$</span>
+              <span>{{ log.content }}</span>
+            </div>
+            <div v-else-if="log.type === 'out'" v-html="log.content"></div>
+          </div>
+
+          <div style="display: flex; align-items: flex-start; padding-bottom: 12px;">
+            <span style="color: #a6e3a1; margin-right: 8px; font-weight: bold; flex-shrink: 0;">$</span>
+            <input ref="terminalInput" v-model="terminalCommand" @keyup.enter="runTerminalCommand" type="text" autocomplete="off" spellcheck="false" class="terminal-input">
+          </div>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+  
+  <script src="../js/script_temp.js"></script>
+  <script src="../js/script_editor.js"></script>
+</body>
+</html>

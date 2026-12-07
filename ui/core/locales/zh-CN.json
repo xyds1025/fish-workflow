@@ -1,0 +1,13 @@
+{
+  "search_placeholder": "搜索节点...",
+  "menu_add": "➕ 添加节点",
+  "menu_note": "📄 添加备注",
+  "menu_clear": "🗑️ 清空画布",
+  "menu_copy": "📋 复制",
+  "menu_paste": "📌 粘贴",
+  "menu_help": "❓ 帮助",
+  "node_inputs": "🔌 输入",
+  "node_outputs": "🔌 输出",
+  "node_properties": "⚙️ 属性",
+  "node_delete": "🗑️ 删除节点"
+}

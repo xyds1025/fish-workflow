@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fish Workflow</title>
+  <link rel="icon" type="image/x-icon" href="../../assets/icon.ico" />
+  <link rel="stylesheet" href="../css/styles.css" />
+  <script src="../libs/vue.global.js"></script>
+  <script src="../core/api.js"></script>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/go/go.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/php/php.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  
+  <style>
+    .CodeMirror {
+      height: 100% !important;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 14px;
+    }
+    .terminal-scroll::-webkit-scrollbar { width: 10px; }
+    .terminal-scroll::-webkit-scrollbar-thumb { background: #45475a; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="title-bar">
+  <div style="padding-left: 12px; font-size: 13px; font-weight: bold; display:flex; align-items:center; gap:12px;">
+    Fish Workflow
+    <!-- 新增：编程语言下拉选择框 -->
+    <label>运行语言：</label>
+    <select v-model="activeRunLang" @change="onRunLangChange" style="
+      background:#313244;
+      color:#cdd6f4;
+      border:1px solid #45475a;
+      border-radius:4px;
+      font-size:12px;
+      padding:2px 6px;
+      outline:none;
+      -webkit-app-region: no-drag;
+    ">
+      <option v-for="lang in languages" :key="lang.key" :value="lang.key">
+        {{ lang.label }}
+      </option>
+    </select>
+    </div>
+    <div style="display: flex; height: 100%; -webkit-app-region: no-drag;">
+      <button @click="minimize" class="win-btn">—</button>
+      <button @click="maximize" class="win-btn">☐</button>
+      <button @click="close" class="win-btn">✕</button>
+    </div>
+  </div>
+
+    <div class="tab-bar-wrapper">
+      <div class="tab-bar">
+        <div v-for="tab in tabs" :key="tab.id" @click="activeTabId = tab.id" @contextmenu.prevent="openTabMenu($event, tab)" class="tab-btn" :class="{ active: activeTabId === tab.id }">
+          <span>{{ tab.name }}</span>
+          <span @click.stop="removeTab(tab.id)" style="margin-left: 8px; cursor: pointer;">×</span>
+        </div>
+      </div>
+      <div @click="createNewTab" class="tab-btn add-btn">+</div>
+    </div>
+
+    <div class="layout">
+      <div class="sidebar" :style="{ width: isSidebarExpanded ? '200px' : '50px' }">
+        <div @click="isSidebarExpanded = !isSidebarExpanded" class="sidebar-toggle">{{ isSidebarExpanded ? '◀' : '☰' }}</div>
+        <div @click="togglePanel('node')" class="menu-item"><span class="icon">📦</span><span v-if="isSidebarExpanded">节点库</span></div>
+        <div @click="togglePanel('type')" class="menu-item"><span class="icon">🔠</span><span v-if="isSidebarExpanded">参数类型</span></div>
+        <div @click="toggleScriptLangPanel" class="menu-item"><span class="icon">📜</span><span v-if="isSidebarExpanded">脚本管理</span></div>
+        <div @click="openWorkflowManager" class="menu-item">
+          <span class="icon">🛍️</span>
+          <span v-if="isSidebarExpanded">工作流管理</span>
+        </div>
+      </div>
+
+      <div v-if="scriptLangPanelVisible" class="panel" style="position: absolute; left: 50px; top: 68px; bottom: 0; z-index: 100; width: 200px; background: #181825; border-right: 1px solid #313244; box-shadow: 2px 0 8px rgba(0,0,0,0.3);">
+        <div class="panel-header">
+          <span>选择脚本语言</span>
+          <button @click="scriptLangPanelVisible = false" style="background: transparent; border: none; color: #f38ba8; cursor: pointer;">✕</button>
+        </div>
+        <div class="panel-content">
+          <div v-for="lang in languages" :key="lang.key" @click="openScriptManager(lang.key)" class="node-item" style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 16px;">{{ lang.key === 'python' ? '🐍' : lang.key === 'node' ? '🟢' : lang.key === 'java' ? '☕' : lang.key === 'go' ? '🐹' : lang.key === 'rust' ? '🧿' : '🐘' }}</span>
+            <span>{{ lang.label }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="activePanel === 'node'" class="panel">
+        <div class="panel-header"><span>📦 节点库 <a href="javascript:void(0)" @click="openNodeSop" style="font-size: 10px;color: #89b4fa; text-decoration:none; margin-left:8px; cursor:pointer;">节点商城</a></span><button @click="openNewNodeDialog">+ 新建</button></div>
+        <div class="panel-content">
+          <div v-for="item in localNodes" :key="item.fileName" @click="addNodeToCanvas(item)" @contextmenu.prevent="openNodeMenu($event, item)" class="node-item" :style="{ background: item.content.color || '#313244' }">
+            <div class="node-title">{{ item.content.label }}</div>
+            <div class="node-info"><span>输入: {{ (item.content.inputs || []).length }}</span><span>输出: {{ (item.content.outputs || []).length }}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="activePanel === 'type'" class="panel">
+        <div class="panel-header"><span>🔠 参数类型</span><button @click="openNewTypeDialog">+ 新建</button></div>
+        <div class="panel-content">
+          <div v-for="type in customParamTypes" :key="type.fileName" class="node-item">{{ type.content.label }} ({{ type.content.value }})</div>
+        </div>
+      </div>
+
+      <div id="canvas-root" class="canvas-area">
+        <div v-for="tab in tabs" :key="tab.id" v-show="activeTabId === tab.id" class="tab-content">
+          <workflow-canvas :initial-data="tab.data" @change="(data) => handleCanvasChange(tab.id, data)"></workflow-canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 统一弹窗 -->
+    <div v-if="dialog.visible" class="dialog-overlay">
+      <div class="dialog-box">
+        <div class="dialog-title">{{ dialog.title }}</div>
+        <div v-if="dialog.type === 'rename'" style="display: flex; flex-direction: column; gap: 12px;">
+          <div><label>新名称</label><input v-model="form.renameValue" type="text"></div>
+        </div>
+        <div v-if="dialog.type === 'node'" style="display: flex; flex-direction: column; gap: 12px;">
+          <div><label>节点名称</label><input v-model="form.nodeLabel" type="text"></div>
+          <div><label>标题颜色</label><input v-model="form.nodeColor" type="color" style="width: 100%; height: 35px;"></div>
+          <div style="border-top: 1px solid #45475a; padding-top: 10px; margin-top: 10px;">
+            <label style="font-weight: bold; color: #89b4fa;">输入参数</label>
+            <div v-for="(inp, i) in form.inputs" :key="'in'+i" style="display: flex; gap: 8px; margin-top: 8px;">
+              <input v-model="inp.label" placeholder="参数名" style="flex: 1;">
+              <select v-model="inp.widget" style="width: 90px; background: #11111b; border: 1px solid #585b70; color: #fff; border-radius: 4px;">
+                <option value="none">无</option>
+                <option value="text">文本</option>
+                <option value="textarea">多行文本</option>
+                <option value="image">图片</option>
+                <option value="audio">音频</option>
+                <option value="video">视频</option>
+                <option value="web">网页</option>
+              </select>
+              <select v-model="inp.type" style="width: 100px; background: #11111b; border: 1px solid #585b70; color: #fff; border-radius: 4px;">
+                <option value="any">任意 (any)</option>
+                <option v-for="t in customParamTypes" :key="t.fileName" :value="t.content.value">{{ t.content.label }} ({{ t.content.value }})</option>
+              </select>
+              <button @click="form.inputs.splice(i,1)" style="background: #f38ba8; color: #111; border: none; border-radius: 4px; padding: 0 8px; cursor: pointer;">✕</button>
+            </div>
+            <button @click="form.inputs.push({label:'', widget:'none', type:'any'})" style="margin-top: 8px; background: #45475a; color: #fff; border: none; padding: 4px 8px; border-radius: 4px;">+ 添加输入</button>
+          </div>
+          <div style="border-top: 1px solid #45475a; padding-top: 10px;">
+            <label style="font-weight: bold; color: #89b4fa;">输出参数</label>
+            <div v-for="(out, i) in form.outputs" :key="'out'+i" style="display: flex; gap: 8px; margin-top: 8px;">
+              <input v-model="out.label" placeholder="参数名" style="flex: 1;">
+              <select v-model="out.widget" style="width: 90px; background: #11111b; border: 1px solid #585b70; color: #fff; border-radius: 4px;">
+                <option value="none">无</option>
+                <option value="text">文本</option>
+                <option value="textarea">多行文本</option>
+                <option value="image">图片</option>
+                <option value="audio">音频</option>
+                <option value="video">视频</option>
+                <option value="web">网页</option>
+              </select>
+              <select v-model="out.type" style="width: 100px; background: #11111b; border: 1px solid #585b70; color: #fff; border-radius: 4px;">
+                <option value="any">任意 (any)</option>
+                <option v-for="t in customParamTypes" :key="t.fileName" :value="t.content.value">{{ t.content.label }} ({{ t.content.value }})</option>
+              </select>
+              <button @click="form.outputs.splice(i,1)" style="background: #f38ba8; color: #111; border: none; border-radius: 4px; padding: 0 8px; cursor: pointer;">✕</button>
+            </div>
+            <button @click="form.outputs.push({label:'', widget:'none', type:'any'})" style="margin-top: 8px; background: #45475a; color: #fff; border: none; padding: 4px 8px; border-radius: 4px;">+ 添加输出</button>
+          </div>
+        </div>
+        <div v-if="dialog.type === 'type'" style="display: flex; flex-direction: column; gap: 12px;">
+          <div><label>中文名称</label><input v-model="form.typeLabel" type="text"></div>
+          <div><label>代码值</label><input v-model="form.typeValue" type="text"></div>
+        </div>
+        <div class="dialog-footer">
+          <button @click="dialog.visible = false">取消</button>
+          <button @click="saveDialog" class="btn-primary">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="menu.visible" :style="{ top: menu.y + 'px', left: menu.x + 'px' }" class="context-menu">
+      <template v-if="menu.type === 'tab'">
+        <div @click="handleMenuAction('rename')">✏️ 改名</div>
+        <div @click="handleMenuAction('export')">📥 导出 JSON</div>
+        <div @click="handleMenuAction('delete')" style="color: #f38ba8;">🗑️ 关闭</div>
+      </template>
+      <template v-if="menu.type === 'node'">
+        <div @click="handleMenuAction('editNode')">✏️ 编辑节点</div>
+        <div @click="handleMenuAction('deleteNode')" style="color: #f38ba8;">🗑️ 删除节点</div>
+      </template>
+    </div>
+
+    <div v-if="toast.visible" class="toast" :class="{ error: toast.isError }" style="z-index: 999999; position: fixed;">{{ toast.message }}</div>
+
+    <div v-if="modal.visible" class="dialog-overlay" style="z-index: 99999;">
+      <div class="dialog-box" style="width: 400px;">
+        <div class="dialog-title">{{ modal.title }}</div>
+        <div style="font-size: 14px; line-height: 1.6; color: #cdd6f4; white-space: pre-wrap;">{{ modal.message }}</div>
+        <div class="dialog-footer">
+          <button v-if="modal.isConfirm" @click="closeModal(false)">取消</button>
+          <button @click="closeModal(true)" class="btn-primary">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="fab-run-btn" @click="handleRun" :disabled="isRunning">
+      <span v-if="!isRunning">▶ 运行</span>
+      <span v-else>运行中...</span>
+    </button>
+
+    <div class="log-panel" :class="{ open: isLogOpen }">
+      <div class="log-header">
+        <span>运行日志</span>
+        <button @click="isLogOpen = false">✕</button>
+      </div>
+      <div class="log-content" ref="logContentRef">
+        <div v-for="(log, idx) in logs" :key="idx" class="log-line" :class="log.type">
+          <span class="log-time">{{ log.time }}</span>
+          <span class="log-msg">{{ log.message }}</span>
+        </div>
+        <div v-if="logs.length === 0" class="log-empty">暂无日志</div>
+      </div>
+    </div>
+
+    <!-- 全屏脚本管理界面 -->
+    <div v-if="scriptManagerVisible" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10002; display: flex; flex-direction: column; background: #1e1e2e;">
+      
+      <div style="padding: 12px 24px; background: #181825; border-bottom: 1px solid #313244; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;">
+        <div style="display: flex; align-items: center; gap: 24px;">
+          <h3 style="color: #89b4fa; margin: 0; font-size: 16px;">{{ currentLangLabel }} 脚本管理</h3>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #cdd6f4;">
+            <label>解释器路径:</label>
+            <input ref="execPathInput" v-model="currentInterpreterPath" type="text" placeholder="例如: python / node / java" style="background: #11111b; border: 1px solid #45475a; color: #fff; padding: 6px 12px; border-radius: 4px; width: 300px;">
+            <button @click="saveInterpreterConfig" class="btn-primary" style="padding: 6px 12px;">保存配置</button>
+          </div>
+        </div>
+        <button @click="scriptManagerVisible = false" style="background: #f38ba8; color: #111; border: none; padding: 6px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">关闭</button>
+      </div>
+
+      <div style="flex: 1; display: flex; overflow: hidden; min-height: 0;">
+        
+        <!-- 左侧节点列表 -->
+        <div style="width: 260px; background: #181825; border-right: 1px solid #313244; display: flex; flex-direction: column;">
+          <div style="padding: 12px; border-bottom: 1px solid #313244; font-weight: bold; color: #a6adc8; font-size: 13px;">节点列表</div>
+          <div style="flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px;">
+            <div v-for="node in localNodes" :key="node.fileName" @click="loadScript(node)"
+                 :style="{ padding: '10px', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', background: currentScriptNodeId === node.fileName.replace('.json', '') ? '#313244' : 'transparent', color: currentScriptNodeId === node.fileName.replace('.json', '') ? '#89b4fa' : '#cdd6f4', border: '1px solid transparent' }">
+              {{ node.content.label }}
+            </div>
+          </div>
+        </div>
+
+        <!-- 中间：代码编辑器 -->
+        <div style="flex: 1; display: flex; flex-direction: column; background: #1e1e2e; min-width: 0; min-height: 0;">
+          <div style="flex: 1; position: relative; display: flex; flex-direction: column; min-height: 0;">
+            <div v-if="!currentScriptNodeId" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #585b70; font-size: 14px;">请从左侧选择一个节点以编辑脚本</div>
+            <div v-show="currentScriptNodeId" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden;">
+              <textarea ref="editorContainer" style="width: 100%; height: 100%; outline: none; border: none; background: transparent; resize: none; display: none;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：终端输出区 -->
+        <div style="width: 450px; background: #181825; border-left: 1px solid #313244; display: flex; flex-direction: column; flex-shrink: 0;">
+          <!-- 终端标题栏 -->
+          <div style="padding: 8px 12px; background: #11111b; border-bottom: 1px solid #313244; display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: #a6e3a1; font-weight: bold; font-size: 13px;">🖥️ 终端控制台</span>
+            <button @click="runCurrentScript" :disabled="!currentScriptNodeId" style="background: #a6e3a1; color: #111; border: none; padding: 4px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">▶ 运行</button>
+          </div>
+          
+          <!-- 终端内容 -->
+          <div ref="terminalLogContainer" class="terminal-scroll" style="flex: 1; overflow-y: auto; background: #1e1e2e; padding: 12px 16px 0 16px; font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; color: #cdd6f4; white-space: pre-wrap; word-break: break-all; line-height: 1.5; cursor: text;" @click="focusTerminal">
+            
+            <div v-for="(log, i) in terminalHistory" :key="i">
+              <div v-if="log.type === 'cmd'" style="display: flex;">
+                <span style="color: #a6e3a1; margin-right: 8px;">$</span>
+                <span>{{ log.content }}</span>
+              </div>
+              <div v-else-if="log.type === 'out'" v-html="log.content"></div>
+            </div>
+
+            <div style="display: flex; align-items: flex-start; padding-bottom: 12px;">
+              <span style="color: #a6e3a1; margin-right: 8px; font-weight: bold; flex-shrink: 0;">$</span>
+              <input ref="terminalInput" v-model="terminalCommand" @keyup.enter="runTerminalCommand" 
+                     type="text" autocomplete="off" spellcheck="false"
+                     style="flex: 1; background: transparent; border: none; color: #cdd6f4; outline: none; font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; line-height: 1.5; padding: 0; margin: 0; caret-color: #89b4fa;">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+        <!-- 节点商城弹窗 -->
+    <div v-if="marketVisible" class="dialog-overlay" style="z-index: 10005; background: rgba(0,0,0,0.7);">
+      <div class="dialog-box" style="width: 800px; max-width: 90vw; height: 600px; display: flex; flex-direction: column; padding: 0; overflow: hidden;">
+        <!-- 头部 -->
+        <div style="padding: 16px; background: #181825; border-bottom: 1px solid #313244; display: flex; justify-content: space-between; align-items: center;">
+          <h3 style="color: #89b4fa; margin: 0;">🛍️ 节点商城</h3>
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <input v-model="marketSearch" type="text" placeholder="搜索节点..." style="background: #11111b; border: 1px solid #45475a; color: #fff; padding: 6px 12px; border-radius: 4px; width: 200px;">
+            <button @click="marketVisible = false" style="background: transparent; border: none; color: #f38ba8; cursor: pointer; font-size: 16px;">✕</button>
+          </div>
+        </div>
+        
+        <!-- 内容区 -->
+        <div style="flex: 1; padding: 16px; overflow-y: auto; background: #1e1e2e;">
+          <div v-if="marketLoading" style="text-align: center; color: #a6adc8; margin-top: 50px;">正在加载商城数据...</div>
+          <div v-else-if="filteredMarketItems.length === 0" style="text-align: center; color: #a6adc8; margin-top: 50px;">暂无相关节点</div>
+          <div v-else style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px;">
+            <div v-for="item in filteredMarketItems" :key="item.id" style="background: #313244; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #45475a;">
+              <!-- 预览图 (可选) -->
+              <div style="height: 120px; background: #11111b; display: flex; align-items: center; justify-content: center; color: #585b70;">
+                <img v-if="item.preview_image" :src="item.preview_image" style="width: 100%; height: 100%; object-fit: cover;">
+                <span v-else>暂无预览图</span>
+              </div>
+              <!-- 信息 -->
+              <div style="padding: 12px; flex: 1; display: flex; flex-direction: column;">
+                <h4 style="margin: 0 0 8px 0; color: #cdd6f4;">{{ item.label }}</h4>
+                <p style="margin: 0 0 12px 0; font-size: 12px; color: #a6adc8; flex: 1;">{{ item.description || '暂无描述' }}</p>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 12px; color: #f9e2af;">语言: {{ item.lang }}</span>
+                  <button @click="downloadMarketNode(item)" :disabled="item.downloading" class="btn-primary" style="padding: 4px 12px; font-size: 12px;">
+                    {{ item.downloading ? '下载中...' : '下载' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+        <!-- 工作流管理弹窗 (全新美化版) -->
+    <div v-if="workflowManagerVisible" class="dialog-overlay" style="z-index: 10005; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);">
+      <div class="dialog-box" style="width: 860px; max-width: 95vw; height: 640px; display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 12px; border: 1px solid #45475a; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+        
+        <!-- 头部与 Tab 切换 -->
+        <div style="padding: 20px 24px; background: #1e1e2e; border-bottom: 1px solid #313244; display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; gap: 32px; align-items: center;">
+            <h3 style="color: #cdd6f4; margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 20px;">📁</span> 工作流管理
+            </h3>
+            <div style="display: flex; background: #11111b; border-radius: 8px; padding: 4px; gap: 4px;">
+              <button @click="flowTab = 'local'" :style="{ background: flowTab === 'local' ? '#313244' : 'transparent', color: flowTab === 'local' ? '#89b4fa' : '#a6adc8', border: 'none', padding: '6px 20px', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold', transition: 'all 0.2s' }">💻 本地缓存</button>
+              <button @click="flowTab = 'cloud'" :style="{ background: flowTab === 'cloud' ? '#313244' : 'transparent', color: flowTab === 'cloud' ? '#89b4fa' : '#a6adc8', border: 'none', padding: '6px 20px', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold', transition: 'all 0.2s' }">☁️ 云端商城</button>
+            </div>
+          </div>
+          <div style="display: flex; gap: 16px; align-items: center;">
+            <div style="position: relative;">
+              <span style="position: absolute; left: 10px; top: 8px; color: #585b70;">🔍</span>
+              <input v-model="flowSearch" type="text" placeholder="搜索工作流..." style="background: #11111b; border: 1px solid #45475a; color: #cdd6f4; padding: 8px 12px 8px 32px; border-radius: 8px; width: 220px; outline: none; transition: border-color 0.2s;">
+            </div>
+            <button @click="workflowManagerVisible = false" style="background: #313244; border: none; color: #f38ba8; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: background 0.2s;">✕</button>
+          </div>
+        </div>
+        
+        <!-- 内容区 -->
+        <div style="flex: 1; padding: 24px; overflow-y: auto; background: #181825;">
+          
+          <!-- 本地缓存 Tab -->
+          <div v-if="flowTab === 'local'">
+            <div v-if="filteredLocalFlows.length === 0" style="text-align: center; color: #6c7086; margin-top: 80px; font-size: 14px;">暂无本地工作流，去云端商城看看吧~</div>
+            <div v-else style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px;">
+              <div v-for="item in filteredLocalFlows" :key="item.name" class="flow-card" style="background: #1e1e2e; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #313244; transition: transform 0.2s, box-shadow 0.2s;">
+                <!-- 卡片图标区 -->
+                <div style="padding: 24px 24px 12px 24px; display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div style="width: 48px; height: 48px; background: rgba(137, 180, 250, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px;">📄</div>
+                  <button @click.stop="deleteLocalFlow(item)" title="删除工作流" style="background: transparent; border: none; color: #f38ba8; cursor: pointer; padding: 4px; font-size: 16px; border-radius: 4px; transition: background 0.2s;">🗑️</button>
+                </div>
+                <!-- 卡片信息区 -->
+                <div style="padding: 0 24px 16px 24px; flex: 1;">
+                  <h4 style="margin: 0 0 6px 0; color: #cdd6f4; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.name }}</h4>
+                  <p style="margin: 0; font-size: 12px; color: #a6adc8;">包含 <span style="color: #89b4fa;">{{ item.nodeCount }}</span> 个节点</p>
+                </div>
+                <!-- 卡片操作区 -->
+                <div style="padding: 12px 24px; background: #181825; border-top: 1px solid #313244; display: flex; gap: 8px;">
+                   <button @click="openLocalFlow(item)" style="flex: 1; padding: 8px; background: #89b4fa; color: #11111b; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; transition: opacity 0.2s;">打开画布</button>
+                  <button @click.stop="uploadFlowDirectly(item)" :disabled="item.uploading" title="上传到云端" style="width: 34px; padding: 0; background: #a6e3a1; color: #11111b; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: opacity 0.2s;">
+    {{ item.uploading ? '⏳' : '☁️' }}
+  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 云端商城 Tab -->
+          <div v-if="flowTab === 'cloud'">
+            <div v-if="flowMarketLoading" style="text-align: center; color: #6c7086; margin-top: 80px; font-size: 14px;">正在获取云端数据...</div>
+            <div v-else-if="filteredCloudFlows.length === 0" style="text-align: center; color: #6c7086; margin-top: 80px; font-size: 14px;">暂无相关工作流</div>
+            <div v-else style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px;">
+              <div v-for="item in filteredCloudFlows" :key="item.id" class="flow-card" style="background: #1e1e2e; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #313244; transition: transform 0.2s, box-shadow 0.2s;">
+                <!-- 预览图 -->
+                <div style="height: 100px; background: #11111b; display: flex; align-items: center; justify-content: center; color: #45475a; position: relative;">
+                  <img v-if="item.preview_image" :src="item.preview_image" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8;">
+                  <span v-else style="font-size: 32px;">☁️</span>
+                  <div style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #f9e2af; font-size: 11px; padding: 2px 8px; border-radius: 10px;">{{ item.node_count }} 节点</div>
+                </div>
+                <!-- 信息区 -->
+                <div style="padding: 16px; flex: 1;">
+                  <h4 style="margin: 0 0 8px 0; color: #cdd6f4; font-size: 15px; font-weight: 600;">{{ item.label }}</h4>
+                  <p style="margin: 0; font-size: 12px; color: #a6adc8; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">{{ item.description || '暂无描述' }}</p>
+                </div>
+                <!-- 操作区 -->
+                <div style="padding: 12px 16px; background: #181825; border-top: 1px solid #313244;">
+                  <button v-if="isFlowDownloaded(item.label)" disabled style="width: 100%; padding: 8px; background: #313244; color: #6c7086; border: none; border-radius: 6px; cursor: not-allowed; font-size: 13px;">
+                    ✓ 已下载
+                  </button>
+                  <button v-else @click="downloadMarketFlow(item)" :disabled="item.downloading" style="width: 100%; padding: 8px; background: #a6e3a1; color: #11111b; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; transition: opacity 0.2s;">
+                    {{ item.downloading ? '下载中...' : '下载到本地' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- 补充一点全局 CSS 样式 (可以放到你的 <style> 标签里) -->
+    <style>
+      .flow-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        border-color: #45475a !important;
+      }
+      .flow-card button:hover:not(:disabled) {
+        opacity: 0.8;
+      }
+      /* 自定义滚动条使界面更美观 */
+      .dialog-box > div::-webkit-scrollbar { width: 8px; }
+      .dialog-box > div::-webkit-scrollbar-thumb { background: #45475a; border-radius: 4px; }
+      .dialog-box > div::-webkit-scrollbar-track { background: transparent; }
+    </style>
+
+  </div>
+
+  <!-- 画布模板 -->
+  <template id="workflow-canvas-template">
+    <div class="workflow-root">
+      <div class="canvas-viewport">
+        <div class="canvas-content" @mousedown.self="startPan" :style="{ transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})`, transformOrigin: '0 0' }">
+          <svg class="wf-svg-connections">
+            <defs>
+              <linearGradient id="flow-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="rgba(255, 255, 255, 0)" />
+                <stop offset="80%" stop-color="rgba(255, 255, 255, 0.8)" />
+                <stop offset="100%" stop-color="#fff" />
+              </linearGradient>
+            </defs>
+            <g v-for="conn in connections" :key="connKey(conn)">
+              <path :d="getPath(conn)" class="wf-connection-path" :class="{ selected: selectedConnectionKey === connKey(conn) }" />
+              <path v-if="conn.isFlowing" :d="getPath(conn)" class="wf-flow-light" />
+              <path :d="getPath(conn)" class="wf-connection-hit" @click="onConnectionClick($event, conn)" @dblclick="onConnectionDblClick($event, conn)" @contextmenu="onConnectionContextMenu($event, conn)" />
+              <circle v-for="(pt, i) in (conn.points || [])" :key="'rp-'+i" :cx="pt.x" :cy="pt.y" :r="6 / scale" class="reroute-point" @mousedown="onRerouteMouseDown($event, conn, i)" @dblclick="onRerouteDblClick($event, conn, i)" />
+            </g>
+            <path v-if="tempLine" :d="tempPathD" class="wf-temp-path" />
+          </svg>
+          <div v-for="node in nodes" :key="node.id" :id="node.id" class="wf-node"
+               :style="{ left: node.x + 'px', top: node.y + 'px', width: node.w + 'px', height: node.h > 0 ? node.h + 'px' : 'auto', border: selectedNodeId === node.id ? '2px solid #89b4fa' : (node.borderColor ? `2px solid ${node.borderColor}` : '2px solid transparent') }"
+               @mousedown.stop="startDrag($event, node)" @contextmenu.prevent.stop="openNodeMenu($event, node)">
+            <div class="node-title-wrapper" :style="{ background: node.color }" style="display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding-right: 8px;">
+              <div class="node-title" style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" @contextmenu.prevent.stop="openTitleMenu($event, node)">{{ node.label }}</div>
+              <div class="node-run-btn" title="运行此节点及下游" @mousedown.stop.prevent="runNodeById(node.id)" @contextmenu.stop.prevent>▶</div>
+            </div>
+            <div class="node-body">
+              <div v-for="(inp, index) in node.inputs" :key="'inp-'+index" class="input-block" :class="(inp.widget === 'video' || inp.widget === 'image')?'media-block':''">
+                <div v-if="inp.widget === 'none' || !inp.widget" class="port-row">
+                  <div class="port input" :data-port-index="index"></div><span class="port-label">{{ inp.label }}</span>
+                </div>
+                <div v-else-if="inp.widget === 'text'" class="port-row">
+                  <div class="port input" :data-port-index="index" style="margin-top: 10px;"></div><label class="port-label">{{ inp.label }}</label>
+                  <div class="input-wrapper" ><input v-model="inp.value" @input="triggerChange" :type="inp.type === 'number' ? 'number' : 'text'" class="node-input"></div>
+                </div>
+                <div v-else-if="inp.widget === 'textarea'" class="port-row">
+                  <div class="port input" :data-port-index="index" style="margin-top: 10px;"></div><label class="port-label">{{ inp.label }}</label>
+                  <div class="input-wrapper" >
+                    <textarea v-model="inp.value" @input="triggerChange" :type="inp.type === 'number' ? 'number' : 'text'" class="node-area"></textarea>
+                  </div>
+                </div>
+                <div v-else class="input-media-block">
+                  <div style=" align-items: center;">
+                    <div class="port input" :data-port-index="index" style="left: -8px;"></div><span class="port-label">{{ inp.label }}</span>
+                    <div class="input-wrapper" v-if="inp.type === 'text' || inp.type === 'any'"><input v-model="inp.value" @input="triggerChange" :type="inp.type === 'number' ? 'number' : 'text'" class="node-input"></div>
+                  </div>
+                  <div class="media-preview"><div class="media-box">
+                    <img v-if="inp.widget === 'image' && inp.value" :src="inp.value" />
+                    <video v-else-if="inp.widget === 'video' && inp.value" :src="inp.value" controls></video>
+                    <audio v-else-if="inp.widget === 'audio' && inp.value" :src="inp.value" controls></audio>
+                    <span v-else class="placeholder">预览</span>
+                  </div></div>
+                </div>
+              </div>
+              <div v-for="(out, index) in node.outputs" :key="'out-'+index" class="input-block" :class="(out.widget === 'video' || out.widget === 'image')?'media-block':''">
+                <div v-if="out.widget === 'none' || !out.widget" class="port-row output-row">
+                  <span class="port-label port_out">{{ out.label }}</span><div class="port output" @mousedown.stop="startLine($event, node, index)" :data-port-index="index"></div>
+                </div>
+                <div v-else-if="out.widget === 'text'" class="port-row output-row">
+                  <span class="port-label port_out" >{{ out.label }}</span><input v-model="out.value" @input="triggerChange" class="node-output">
+                  <div class="port output" @mousedown.stop="startLine($event, node, index)" :data-port-index="index" style="top: 10px;"></div>
+                </div>
+                
+                <div v-else class="output-media-block">
+                  <div style="display: flex; justify-content: flex-end; align-items: center; margin-bottom: 4px;"><span class="port-label port_out">{{ out.label }}</span></div>
+                  <div class="media-preview">
+                    <img v-if="out.widget === 'image' && out.value" :src="out.value" />
+                    <video v-else-if="out.widget === 'video' && out.value" :src="out.value" controls></video>
+                    <audio v-else-if="out.widget === 'audio' && out.value" :src="out.value" controls></audio>
+                    <iframe 
+                      v-else-if="out.widget === 'web' && out.value" 
+                      :key="out.value"  
+                      v-bind="$getIframeProps(out.value)"
+                    ></iframe>
+                    <textarea v-else-if="out.widget === 'textarea' && out.value" v-model="out.value" @input="triggerChange" class="node-input"></textarea>
+                      <span v-else class="placeholder">预览{{out.value}}</span></div>
+                  <div class="port output" @mousedown.stop="startLine($event, node, index)" :data-port-index="index" style="right: -8px;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="node-resize-handle" @mousedown="startResize($event, node)"></div>
+          </div>
+        </div>
+      </div>
+      <div v-if="titleMenu.visible" class="title-menu" :style="{ top: titleMenu.y + 'px', left: titleMenu.x + 'px' }" @mousedown.stop @contextmenu.prevent>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <label style="font-size: 12px; color: #a6adc8;">标题名称</label><input v-model="titleForm.label" type="text" style="background: #11111b; border: 1px solid #585b70; color: #fff; border-radius: 4px; padding: 6px 8px; font-size: 13px;">
+          <label style="font-size: 12px; color: #a6adc8;">标题颜色</label><input v-model="titleForm.color" type="color" style="width: 100%; height: 32px; border: none; border-radius: 4px; cursor: pointer;">
+          <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px;">
+            <button @click="closeTitleMenu" style="background: #45475a; color: #cdd6f4; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">取消</button>
+            <button @click="saveTitleMenu" style="background: #89b4fa; color: #11111b; font-weight: bold; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">保存</button>
+          </div>
+        </div>
+      </div>
+      <div v-if="nodeMenu.visible" class="context-menu" :style="{ top: nodeMenu.y + 'px', left: nodeMenu.x + 'px', position: 'fixed', zIndex: 9999 }" @mousedown.stop>
+        <div @click="runNodeFromHere" style="color: #a6e3a1;">▶ 运行此节点及下游</div>
+        <div @click="deleteNodeById" style="color: #f38ba8;">🗑️ 删除节点</div>
+      </div>
+      <div class="zoom-indicator">
+        <span>{{ Math.round(scale * 100) }}%</span><button @click="resetZoom">重置</button>
+      </div>
+    </div>
+  </template>
+  <script src="../js/node_mgr.js">  </script>
+  <script type="module" src="../js/main.js"></script>
+</body>
+</html>

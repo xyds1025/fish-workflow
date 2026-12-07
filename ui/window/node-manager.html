@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>节点管理</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="icon" type="image/x-icon" href="../../assets/icon.ico" />
+  <script src="../core/api.js"></script>
+  
+  <style>
+    body { background-color: #11111b; color: #cdd6f4; }
+    .page-container { padding: 24px; height: calc(100vh - 32px); overflow-y: auto; }
+    .header-area { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+    .header-area h2 { font-size: 20px; color: #89b4fa; }
+    .btn-add { padding: 8px 16px; background: #a6e3a1; color: #11111b; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+    .node-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+    .node-card { background: #1e1e2e; border: 2px solid #45475a; border-radius: 8px; padding: 12px; cursor: grab; transition: transform 0.1s, border-color 0.2s; display: flex; flex-direction: column; gap: 8px; }
+    .node-card:hover { border-color: #89b4fa; transform: translateY(-2px); }
+    .node-card-title { color: #89b4fa; font-weight: bold; font-size: 14px; border-bottom: 1px solid #313244; padding-bottom: 4px; display: flex; justify-content: space-between; }
+    .node-card-info { font-size: 12px; color: #a6adc8; }
+    .context-menu { position: fixed; background: #313244; border: 1px solid #45475a; border-radius: 4px; padding: 4px 0; min-width: 120px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 1000; display: none; flex-direction: column; }
+    .menu-item { padding: 8px 16px; cursor: pointer; font-size: 13px; color: #cdd6f4; }
+    .menu-item:hover { background: #45475a; }
+    .menu-item.danger { color: #f38ba8; }
+    .menu-item.danger:hover { background: #f38ba8; color: #11111b; }
+
+    /* ========== 自定义弹窗样式 ========== */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0, 0, 0, 0.5); z-index: 9999;
+      display: none; justify-content: center; align-items: center;
+    }
+    .modal-box {
+      background: #313244; border-radius: 8px; padding: 24px;
+      width: 400px; display: flex; flex-direction: column; gap: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .modal-title { font-size: 16px; font-weight: bold; color: #89b4fa; }
+    .modal-msg { font-size: 14px; color: #cdd6f4; line-height: 1.5; white-space: pre-wrap; }
+    .modal-input { 
+      width: 100%; padding: 8px; background: #11111b; color: #fff; 
+      border: 1px solid #585b70; border-radius: 4px; outline: none; 
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+    .modal-btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .modal-btn.cancel { background: #45475a; color: #cdd6f4; }
+    .modal-btn.confirm { background: #89b4fa; color: #11111b; }
+  </style>
+</head>
+<body>
+  <div class="title-bar">
+    <div style="padding-left: 12px; font-size: 13px; font-weight: bold; color: #cdd6f4;">节点管理</div>
+    <div style="display: flex; height: 100%; -webkit-app-region: no-drag;">
+      <button id="btn-min" class="win-btn">—</button>
+      <button id="btn-max" class="win-btn">☐</button>
+      <button id="btn-close" class="win-btn close">✕</button>
+    </div>
+  </div>
+
+  <div class="page-container">
+    <div class="header-area">
+      <h2>📦 节点管理</h2>
+      <button id="btn-refresh" class="btn-add">🔄 刷新列表</button>
+    </div>
+    <div id="node-grid" class="node-grid"></div>
+  </div>
+
+  <div id="context-menu" class="context-menu">
+    <div class="menu-item" id="menu-add">➕ 添加到画布</div>
+    <div class="menu-item" id="menu-edit">📝 编辑 JSON</div>
+    <div class="menu-item" id="menu-rename">✏️ 改名</div>
+    <div class="menu-item danger" id="menu-delete">🗑️ 删除</div>
+  </div>
+
+  <!-- ========== 自定义弹窗结构 ========== -->
+  <div id="custom-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-title" id="modal-title">提示</div>
+      <div class="modal-msg" id="modal-msg"></div>
+      <input type="text" id="modal-input" class="modal-input" style="display: none;">
+      <div class="modal-footer">
+        <button id="modal-btn-cancel" class="modal-btn cancel" style="display: none;">取消</button>
+        <button id="modal-btn-confirm" class="modal-btn confirm">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= 弹窗控制逻辑 =================
+    const customModal = document.getElementById('custom-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalMsg = document.getElementById('modal-msg');
+    const modalInput = document.getElementById('modal-input');
+    const btnCancel = document.getElementById('modal-btn-cancel');
+    const btnConfirm = document.getElementById('modal-btn-confirm');
+
+    /**
+     * 自定义提示弹窗 (替代 alert)
+     */
+    function showAlert(message, title = '提示') {
+      return new Promise((resolve) => {
+        modalTitle.textContent = title;
+        modalMsg.textContent = message;
+        modalInput.style.display = 'none';
+        btnCancel.style.display = 'none';
+        btnConfirm.textContent = '确定';
+        customModal.style.display = 'flex';
+
+        btnConfirm.onclick = () => {
+          customModal.style.display = 'none';
+          resolve();
+        };
+      });
+    }
+
+    /**
+     * 自定义确认弹窗 (替代 confirm)
+     */
+    function showConfirm(message, title = '确认操作') {
+      return new Promise((resolve) => {
+        modalTitle.textContent = title;
+        modalMsg.textContent = message;
+        modalInput.style.display = 'none';
+        btnCancel.style.display = 'block';
+        btnConfirm.textContent = '确定';
+        customModal.style.display = 'flex';
+
+        btnCancel.onclick = () => { customModal.style.display = 'none'; resolve(false); };
+        btnConfirm.onclick = () => { customModal.style.display = 'none'; resolve(true); };
+      });
+    }
+
+    /**
+     * 自定义输入弹窗 (替代 prompt)
+     */
+    function showPrompt(message, defaultValue = '', title = '请输入') {
+      return new Promise((resolve) => {
+        modalTitle.textContent = title;
+        modalMsg.textContent = message;
+        modalInput.value = defaultValue;
+        modalInput.style.display = 'block';
+        btnCancel.style.display = 'block';
+        btnConfirm.textContent = '确定';
+        customModal.style.display = 'flex';
+        
+        // 自动聚焦到输入框
+        setTimeout(() => modalInput.focus(), 50);
+
+        btnCancel.onclick = () => { customModal.style.display = 'none'; resolve(null); };
+        btnConfirm.onclick = () => { 
+          customModal.style.display = 'none'; 
+          resolve(modalInput.value); 
+        };
+      });
+    }
+
+    // ================= 窗口控制 =================
+    document.getElementById("btn-min").onclick = () => window.AppAPI.winMinimize();
+    document.getElementById("btn-max").onclick = () => window.AppAPI.winMaximize();
+    document.getElementById("btn-close").onclick = () => window.AppAPI.winClose();
+
+    let currentNodes = [];
+    let activeContextNode = null;
+    const gridContainer = document.getElementById("node-grid");
+    const contextMenu = document.getElementById("context-menu");
+
+    // ================= 加载节点列表 =================
+    async function loadNodes() {
+      gridContainer.innerHTML = '<p style="color: #585b70;">加载中...</p>';
+      if (!window.AppAPI) return;
+      const res = await window.AppAPI.fsReadDirJson("nodes");
+      if (!res.success) {
+        gridContainer.innerHTML = `<p style="color: #f38ba8;">读取失败: ${res.error}</p>`;
+        return;
+      }
+      currentNodes = res.data;
+      renderGrid();
+    }
+
+    function renderGrid() {
+      gridContainer.innerHTML = "";
+      if (currentNodes.length === 0) {
+        gridContainer.innerHTML = '<p style="color: #585b70;">暂无节点配置。</p>';
+        return;
+      }
+
+      currentNodes.forEach(nodeData => {
+        const conf = nodeData.content;
+        const fileName = nodeData.fileName;
+
+        const card = document.createElement("div");
+        card.className = "node-card";
+        card.innerHTML = `
+          <div class="node-card-title">
+            <span>${conf.icon || '📄'} ${conf.label || '未命名'}</span>
+            <span style="font-size: 10px; color: #585b70; font-weight: normal;">${fileName}</span>
+          </div>
+          <div class="node-card-info">分类：${conf.category || '未知'}</div>
+          <div class="node-card-info">输入：${conf.inputs?.length || 0} | 输出：${conf.outputs?.length || 0}</div>
+        `;
+
+        card.oncontextmenu = (e) => {
+          e.preventDefault();
+          activeContextNode = { fileName, conf };
+          contextMenu.style.display = "flex";
+          contextMenu.style.left = `${Math.min(e.clientX, window.innerWidth - 150)}px`;
+          contextMenu.style.top = `${Math.min(e.clientY, window.innerHeight - 150)}px`;
+        };
+
+        gridContainer.appendChild(card);
+      });
+    }
+
+    window.addEventListener("click", () => { contextMenu.style.display = "none"; });
+
+    // ================= 右键菜单操作 =================
+    document.getElementById("menu-add").onclick = () => {
+      if (!activeContextNode) return;
+      window.AppAPI.busSend("add-node", activeContextNode.conf);
+      contextMenu.style.display = "none";
+    };
+
+    document.getElementById("menu-edit").onclick = async () => {
+      if (!activeContextNode) return;
+      const jsonStr = JSON.stringify(activeContextNode.conf, null, 2);
+      
+      const newJsonStr = await showPrompt(`编辑 ${activeContextNode.fileName}：`, jsonStr, "编辑 JSON");
+      if (newJsonStr && newJsonStr !== jsonStr) {
+        try {
+          const parsed = JSON.parse(newJsonStr);
+          saveNodeFile(activeContextNode.fileName, parsed);
+        } catch (err) { 
+          await showAlert("JSON 格式错误: " + err.message, "错误"); 
+        }
+      }
+    };
+
+    document.getElementById("menu-rename").onclick = async () => {
+      if (!activeContextNode) return;
+      const oldName = activeContextNode.fileName;
+      
+      const newName = await showPrompt("输入新文件名（不含 .json）：", oldName.replace(".json", ""), "重命名文件");
+      if (newName && newName.trim() !== "" && newName !== oldName.replace(".json", "")) {
+        const oldContent = currentNodes.find(n => n.fileName === oldName)?.content;
+        if (oldContent) {
+          await window.AppAPI.fsWriteFile(`nodes/${newName.trim()}.json`, JSON.stringify(oldContent, null, 2));
+          await window.AppAPI.fsDeleteFile(`nodes/${oldName}`);
+          await showAlert("重命名成功", "成功");
+          loadNodes();
+        }
+      }
+    };
+
+    document.getElementById("menu-delete").onclick = async () => {
+      if (!activeContextNode) return;
+      
+      const isConfirm = await showConfirm(`确定删除 ${activeContextNode.fileName} 吗？`, "删除确认");
+      if (isConfirm) {
+        const res = await window.AppAPI.fsDeleteFile(`nodes/${activeContextNode.fileName}`);
+        if (res.success) { 
+          await showAlert("删除成功", "成功"); 
+          loadNodes(); 
+        } else { 
+          await showAlert("删除失败: " + res.error, "错误"); 
+        }
+      }
+    };
+
+    async function saveNodeFile(fileName, content) {
+      const res = await window.AppAPI.fsWriteFile(`nodes/${fileName}`, JSON.stringify(content, null, 2));
+      if (res.success) { 
+        await showAlert("保存成功！", "成功"); 
+        loadNodes(); 
+      } else { 
+        await showAlert("保存失败: " + res.error, "错误"); 
+      }
+    }
+
+    document.getElementById("btn-refresh").onclick = loadNodes;
+    loadNodes();
+  </script>
+</body>
+</html>

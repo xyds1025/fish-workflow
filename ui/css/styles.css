@@ -1,0 +1,557 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body, html, #app { width: 100%; height: 100%; overflow: hidden; background-color: #1e1e2e; color: #cdd6f4; font-family: sans-serif; }
+
+.title-bar { display: flex; justify-content: space-between; align-items: center; height: 32px; background: #181825; user-select: none; -webkit-app-region: drag; flex-shrink: 0; }
+.win-btn { width: 48px; height: 100%; border: none; background: transparent; color: #cdd6f4; cursor: pointer; }
+.win-btn:hover { background: #313244; }
+.win-btn.close:hover { background: #f38ba8; color: #11111b; }
+
+.tab-bar-wrapper { display: flex; background: #181825; border-bottom: 1px solid #313244; flex-shrink: 0; }
+.tab-bar { flex: 1; display: flex; gap: 4px; padding: 0 8px; overflow-x: auto; }
+.tab-btn { padding: 6px 16px; cursor: pointer; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; color: #a6adc8; white-space: nowrap; }
+.tab-btn.active { background: #1e1e2e; color: #89b4fa; border-color: #313244; }
+.add-btn { color: #89b4fa; font-size: 18px; display: flex; align-items: center; }
+
+.layout { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 68px); }
+.sidebar { background: #181825; border-right: 1px solid #313244; display: flex; flex-direction: column; transition: width 0.2s; flex-shrink: 0; overflow: hidden; }
+.sidebar-toggle { height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-bottom: 1px solid #313244; color: #89b4fa; }
+.menu-item { display: flex; align-items: center; padding: 12px 16px; cursor: pointer; white-space: nowrap; }
+.menu-item:hover { background: #313244; }
+.menu-item .icon { font-size: 18px; width: 24px; text-align: center; margin-right: 12px; flex-shrink: 0; }
+
+.panel { width: 280px; background: #1e1e2e; border-right: 1px solid #313244; display: flex; flex-direction: column; flex-shrink: 0; }
+.panel-header { padding: 16px; border-bottom: 1px solid #313244; display: flex; justify-content: space-between; align-items: center; font-weight: bold; color: #89b4fa; }
+.panel-header button { background: #89b4fa; color: #111; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+.panel-content { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+.node-item { padding: 10px; border-radius: 6px; cursor: pointer; color: #cdd6f4; border: 1px solid #45475a; }
+.node-item .node-title { font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+.node-item .node-info { font-size: 11px; opacity: 0.8; display: flex; justify-content: space-between; }
+
+.canvas-area { flex: 1; position: relative; background-image: radial-gradient(#313244 1px, transparent 1px); background-size: 20px 20px; overflow: hidden; }
+.tab-content { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+.workflow-root {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+/* ========== 画布与缩放 ========== */
+.canvas-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: #181825;
+  background-image: radial-gradient(#313244 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+  cursor: grab;
+}
+
+.canvas-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 10000px;
+  height: 10000px;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.canvas-content:active { cursor: grabbing; }
+
+/* ========== 节点本体 ========== */
+.wf-node {
+  position: absolute;
+  min-width: 280px;
+  box-sizing: border-box;
+  background: #1e1e2e;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 标题容器 */
+.node-title-wrapper {
+  border-radius: 6px 6px 0 0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.node-title {
+  cursor: context-menu;
+  user-select: none;
+  font-weight: bold;
+  padding: 8px 12px;
+  color: #cdd6f4;
+  font-size: 13px;
+}
+
+.node-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #cdd6f4;
+  flex: 1;
+  min-height: 0;
+  /* overflow-y: auto; */
+  border-radius: 0 0 6px 6px;
+}
+
+/* ========== 端口与输入区 ========== */
+.input-block { 
+  display: flex; 
+  flex-direction: column; 
+  width: 100%; 
+  gap: 1px; 
+  min-height: 0;
+}
+.port-row { position: relative; align-items: center; width: 100%; flex-shrink: 1; display: inline-block; flex: 1; }
+.port-row.output-row { justify-content: flex-end; margin-top: 4px; text-align: right; }
+
+.port {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #1e1e2e;
+  border-radius: 50%;
+  position: absolute;
+  cursor: crosshair;
+  z-index: 10;
+  pointer-events: auto;
+}
+.port.input { left: -19px; background: #89b4fa; }
+.port.output { right: -19px; background: #f38ba8; }
+
+.port-label { font-size: 12px; color: #a6adc8; width: 100%; display: block;}
+.port_out{
+text-align: right;
+}
+.input-wrapper{
+  position: relative;
+  display: block;
+  width: 100%;
+  /* background: #11111b; */
+}
+.node-input {
+  /* width: 80%; */
+  background: #11111b;
+  border: 1px solid #585b70;
+  color: #89b4fa;
+  border-radius: 4px;
+  padding: 4px 6px;
+  outline: none;
+  margin-left: 0px;
+  font-size: 12px;
+  width: 100%;
+  text-align: left;
+}
+.node-output {
+  /* width: 80%; */
+  background: #11111b;
+  border: 1px solid #585b70;
+  color: #89b4fa;
+  border-radius: 4px;
+  padding: 4px 6px;
+  outline: none;
+  margin-left: 0px;
+  font-size: 12px;
+  width: 100%;
+  text-align: right;
+}
+.node-area{
+background: #11111b;
+  border: 1px solid #585b70;
+  color: #89b4fa;
+  border-radius: 4px;
+  padding: 4px 6px;
+  outline: none;
+  margin-left: 0px;
+  font-size: 12px;
+  width: 100%;
+  min-height: 100px;
+}
+.node-input:focus { border-color: #89b4fa; }
+/* ========== 媒体预览修复 ========== */
+.media-preview {
+  background: #11111b;
+  border: 1px dashed #585b70;
+  border-radius: 4px;
+  width: 100%;
+  aspect-ratio: 16 / 9;   /* 👈 高度 = 宽度 × 9/16，自动随节点宽度变 */
+  position: relative;
+  overflow: hidden;
+  min-height: 120px;
+  margin-top: 16px;
+  flex: 1;
+}
+
+.media-box{
+  position: absolute;
+  top: 0;
+  width: 100%;
+  display: flex;
+  bottom: 0;
+  height: 100%;
+}
+
+
+/* 强制图片和视频适应容器，且保持比例居中 */
+.media-preview img, 
+.media-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;       /* 保持比例缩放，完整显示，居中 */
+  display: block;
+  position: absolute;        /* 👈 关键修复：脱离文档流，防止撑开父容器 */
+  top: 0;
+  left: 0;
+}
+.media-preview iframe {
+  position: absolute;
+  inset: 0;        /* 关键：等价于 top:0; left:0; right:0; bottom:0; */
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.media-preview audio { 
+  width: 100%; 
+  height: 30px; 
+  flex-shrink: 0;            /* 音频保持固定高度不收缩 */
+}
+
+.media-preview .placeholder { 
+  color: #585b70; 
+  font-size: 12px; 
+}
+.media-block{
+  flex: 1;
+}
+
+/* 输入/输出媒体包裹块 */
+.input-media-block, 
+.output-media-block {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;                   /* 填满剩余高度 */
+  min-height: 0;             /* 允许收缩 */
+  margin-top: 4px;
+}
+/* ========== 连线与 SVG ========== */
+.wf-svg-connections {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.wf-connection-path { fill: none; stroke: #89b4fa; stroke-width: 2; pointer-events: none; }
+.wf-connection-path.selected { stroke: #f9e2af; stroke-width: 3; }
+
+.wf-connection-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.wf-temp-path { fill: none; stroke: #89b4fa; stroke-width: 2; stroke-dasharray: 5 5; pointer-events: none; }
+
+.reroute-point { fill: #89b4fa; stroke: #1e1e2e; stroke-width: 2; pointer-events: all; cursor: move; }
+.reroute-point:hover { fill: #f9e2af; }
+
+.node-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, rgba(137, 180, 250, 0.8) 50%);
+  opacity: 0.8;
+  z-index: 10;
+  border-radius: 0 0 6px 0;
+}
+.node-resize-handle:hover { opacity: 1; }
+
+/* ========== 弹窗与菜单 ========== */
+.dialog-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; justify-content: center; align-items: center; }
+.dialog-box { background: #313244; padding: 24px; border-radius: 8px; color: #cdd6f4; width: 500px; display: flex; flex-direction: column; gap: 16px; max-height: 90vh; overflow-y: auto; }
+.dialog-title { font-weight: bold; font-size: 16px; }
+.dialog-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.dialog-footer button { padding: 8px 16px; background: #45475a; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+.dialog-footer .btn-primary { background: #89b4fa; color: #111; }
+.dialog-box input { width: 100%; padding: 8px; background: #11111b; color: white; border: 1px solid #585b70; border-radius: 4px; }
+.dialog-box input[type="color"] { padding: 0; height: 35px; cursor: pointer; display: block; }
+
+.context-menu { background: #313244; border: 1px solid #45475a; border-radius: 4px; padding: 4px 0; z-index: 9999; position: fixed; display: flex; flex-direction: column; color: #cdd6f4; font-size: 13px; min-width: 120px; }
+.context-menu div { padding: 8px 16px; cursor: pointer; }
+.context-menu div:hover { background: #45475a; }
+
+.title-menu {
+  position: absolute;
+  z-index: 9999;
+  background: #313244;
+  border: 1px solid #45475a;
+  border-radius: 6px;
+  padding: 16px;
+  width: 240px;
+  box-sizing: border-box;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+}
+
+.zoom-indicator {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #313244;
+  border: 1px solid #45475a;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #cdd6f4;
+  z-index: 100;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.zoom-indicator button { background: #45475a; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
+.zoom-indicator button:hover { background: #585b70; }
+
+.toast { position: fixed; top: 20px; right: 20px; padding: 10px 20px; border-radius: 6px; color: #111; font-weight: bold; z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.3); background: #89b4fa; }
+.toast.error { background: #f38ba8; }
+
+/* 悬浮运行按钮 */
+.fab-run-btn {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #89b4fa;
+  color: #11111b;
+  border: none;
+  padding: 12px 32px;
+  border-radius: 24px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(137, 180, 250, 0.4);
+  z-index: 1000;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fab-run-btn:hover:not(:disabled) {
+  background: #b4befe;
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: 0 6px 16px rgba(137, 180, 250, 0.6);
+}
+.fab-run-btn:disabled {
+  background: #45475a;
+  color: #a6adc8;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* 运行日志面板 */
+.log-panel {
+  position: fixed;
+  top: 68px;
+  right: 0;
+  width: 640px;
+  height: calc(100vh - 68px);
+  background: rgba(0,0,0,0.8);
+  border-left: 1px solid #313244;
+  box-shadow: -4px 0 16px rgba(0,0,0,0.3);
+  z-index: 900;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  display: flex;
+  flex-direction: column;
+}
+.log-panel.open {
+  transform: translateX(0);
+}
+
+.log-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #313244;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: bold;
+  color: #89b4fa;
+  flex-shrink: 0;
+}
+.log-header button {
+  background: transparent;
+  border: none;
+  color: #cdd6f4;
+  cursor: pointer;
+  font-size: 16px;
+}
+.log-header button:hover {
+  color: #f38ba8;
+}
+
+.log-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.log-line {
+  display: flex;
+  gap: 8px;
+  line-height: 1.4;
+  word-break: break-all;
+}
+.log-time {
+  color: #585b70;
+  flex-shrink: 0;
+}
+.log-msg {
+  color: #cdd6f4;
+}
+
+.log-line.error .log-msg { color: #f38ba8; }
+.log-line.success .log-msg { color: #a6e3a1; }
+
+.log-empty {
+  text-align: center;
+  color: #585b70;
+  margin-top: 20px;
+}
+/* 👉 运行时的连线流光动画 */
+.wf-flow-animation {
+  fill: none;
+  stroke: #a6e3a1; /* 使用清新的绿色表示数据流动 */
+  stroke-width: 3;
+  stroke-linecap: round;
+  pointer-events: none;
+  stroke-dasharray: 10 20;
+  animation: flow-dash 0.8s linear infinite;
+  filter: drop-shadow(0 0 6px #a6e3a1);
+}
+
+@keyframes flow-dash {
+  from { stroke-dashoffset: 30; }
+  to { stroke-dashoffset: 0; }
+}
+/* 👉 流动光效样式 */
+.wf-flow-light {
+  fill: none;
+  /* 必须比你基础连线的宽度稍粗一点，看起来才有光晕 */
+  stroke: #fff; 
+  stroke-width: 4; 
+  stroke-linecap: round;
+  pointer-events: none;
+  
+  /* 关键：利用虚线偏移产生动画。这里设置极长虚线让整体看起来只有一段光 */
+  stroke-dasharray: 80 2000; 
+  animation: flow-light-move 1.2s linear infinite;
+  
+  /* 发光效果，如果你连线是红色的，可以换成 drop-shadow(0 0 6px #ff4d4f) */
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.9)); 
+  /* 针对渐变的着色 */
+  stroke: url(#flow-gradient);
+}
+
+/* 让光束从 0 移动到末尾，产生流动感 */
+@keyframes flow-light-move {
+  from {
+    stroke-dashoffset: 2000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.node-title-wrapper {
+  border-radius: 6px 6px 0 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  /* 👉 确保它是 flex 并且行内对齐 */
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 36px; /* 强制固定一个标题栏高度，防止被拉伸 */
+}
+
+.node-title {
+  cursor: context-menu;
+  user-select: none;
+  font-weight: bold;
+  padding: 8px 12px;
+  color: #cdd6f4;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* 👉 按钮的样式修正 */
+.node-run-btn {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.node-run-btn:hover {
+  background: rgba(166, 227, 161, 0.8);
+  color: #11111b;
+  transform: scale(1.1);
+}
+/* 1. 让输出媒体块强行撑满剩余空间 */
+.node-body > .input-block:has(.output-media-block),
+.node-body > .output-media-block {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 2. 让 media-preview 变成相对定位的 flex 容器 */
+.output-media-block .media-preview {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* 3. 图片本来就能自适应，保持原样；让 iframe 绝对铺满整个父容器 */
+.output-media-block .media-preview > iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
