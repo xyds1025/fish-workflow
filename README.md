@@ -1,7 +1,5 @@
-# fish-workflow
+# <img src="./assets/icon.ico" width="32" alt="icon"> fish-workflow
 🐟 基于 Electron 的可视化本地工作流桌面应用
-
-![icon](./assets/icon.ico)
 
 ## 简介
 拖拽节点编排自动化流程，支持自定义节点，可一键导出多种编程语言的可运行脚本，本地直接运行，无需部署服务。
