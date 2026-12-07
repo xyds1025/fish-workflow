@@ -1,0 +1,6 @@
+{
+  "allowDevTools": true,
+  "devToolsMode": "detach",
+  "useDevServer": false,
+  "devServerPort": 5173
+}
